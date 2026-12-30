@@ -142,6 +142,7 @@ class KnowledgeArticle(BaseModel):
     what_it_solves: str = ""
     key_takeaways: list[str] = Field(default_factory=list)
     why_it_matters: str = ""
+    hashtags: list[str] = Field(default_factory=list)
 
 
 class KnowledgeReport(BaseModel):
@@ -896,7 +897,7 @@ async def _fetch_seed_url(
         return []
 
 
-async def fetch_knowledge_articles(limit_per_feed: int = 6) -> tuple[list[dict[str, str]], int]:
+async def fetch_knowledge_articles(limit_per_feed: int = 15) -> tuple[list[dict[str, str]], int]:
     async with httpx.AsyncClient(timeout=4.5, follow_redirects=True) as client:
         tasks = [
             *[_fetch_single_feed(client, name, url, limit_per_feed) for name, url in KNOWLEDGE_FEEDS],
@@ -919,7 +920,55 @@ async def fetch_knowledge_articles(limit_per_feed: int = 6) -> tuple[list[dict[s
                 seen_urls.add(url)
             sources.add(item.get("source", "Tech Blog"))
             articles.append(item)
+
+    if len(articles) < 20:
+        async with httpx.AsyncClient(timeout=4.0, follow_redirects=True) as client:
+            extra_results = await asyncio.gather(
+                *[_fetch_single_feed(client, name, url, 6) for name, url in RSS_FEEDS[:8]]
+            )
+        for sublist in extra_results:
+            for item in sublist:
+                url = (item.get("url") or "").split("?")[0].rstrip("/")
+                title_key = (item.get("title") or "").lower()[:80]
+                if not title_key or title_key in seen_titles or (url and url in seen_urls):
+                    continue
+                seen_titles.add(title_key)
+                if url:
+                    seen_urls.add(url)
+                sources.add(item.get("source", "Tech Blog"))
+                articles.append(item)
+                if len(articles) >= 25:
+                    break
+            if len(articles) >= 25:
+                break
+
     return articles, len(sources)
+
+
+def _ensure_hashtags(tags: list[str], topic: str, source: str) -> list[str]:
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for t in tags or []:
+        s = re.sub(r"[^A-Za-z0-9]", "", str(t))
+        if s and s.lower() not in seen:
+            seen.add(s.lower())
+            cleaned.append(f"#{s}")
+    defaults = [
+        re.sub(r"[^A-Za-z0-9]", "", topic or "AITech"),
+        re.sub(r"[^A-Za-z0-9]", "", source or "TechBlog"),
+        "AI",
+        "TechExplained",
+        "Engineering",
+        "Innovation",
+        "FutureOfTech",
+    ]
+    for d in defaults:
+        if len(cleaned) >= 5:
+            break
+        if d and d.lower() not in seen:
+            seen.add(d.lower())
+            cleaned.append(f"#{d}")
+    return cleaned[:8]
 
 
 def _build_fallback_knowledge(articles: list[dict[str, str]], sources_count: int) -> KnowledgeReport:
@@ -943,6 +992,7 @@ def _build_fallback_knowledge(articles: list[dict[str, str]], sources_count: int
                     "Open the full post for step-by-step details and visuals.",
                 ],
                 why_it_matters="Helps anyone understand how modern tech changes everyday products and work.",
+                hashtags=_ensure_hashtags([], source, source),
             )
         )
     return KnowledgeReport(
@@ -962,15 +1012,15 @@ async def generate_knowledge_report() -> KnowledgeReport:
 
     articles_text = "\n".join(
         f"- [{a['source']}] {a['title']} | {a['url']} | {a.get('summary', '')[:160]}"
-        for a in articles[:35]
+        for a in articles[:45]
     )
     prompt = f"""You are an AI & Tech Knowledge Curator who explains complex tech, AI, engineering, product, and delivery topics in super simple everyday English so a common person (non-technical reader) can immediately understand them.
-From the articles below (fetched from ByteByteGo, Aakash Gupta Product Growth, The AI Edge, Engineering Leadership, Substack, PRSIndia, and Adloggs), select up to 20 diverse, high-value articles and summarize each for a common person.
+From the articles below (fetched from ByteByteGo, Aakash Gupta Product Growth, The AI Edge, Engineering Leadership, Substack, PRSIndia, Adloggs, and top AI feeds), select EXACTLY 20 diverse, high-value articles and summarize each for a common person.
 
 Articles:
 {articles_text}
 
-For each of the up to 20 articles, return:
+For each of the 20 articles, return:
 - title: crisp, clear article title
 - source: publication name
 - url: exact article URL from the list above
@@ -980,6 +1030,7 @@ For each of the up to 20 articles, return:
 - what_it_solves: 1-2 simple sentences explaining WHAT problem or change it solves (what becomes faster, easier, safer, or better for people/businesses)
 - key_takeaways: 2-3 short, memorable bullet points in plain English
 - why_it_matters: 1 short sentence on how this affects everyday people, teams, or the future
+- hashtags: list of AT LEAST 5 relevant hashtags starting with # (e.g. ["#AI", "#SystemDesign", "#TechExplained", "#Engineering", "#Innovation"])
 
 Return ONLY valid JSON:
 {{
@@ -993,7 +1044,8 @@ Return ONLY valid JSON:
       "why_needed": "...",
       "what_it_solves": "...",
       "key_takeaways": ["...", "..."],
-      "why_it_matters": "..."
+      "why_it_matters": "...",
+      "hashtags": ["#AI", "#TechExplained", "#SystemDesign", "#Innovation", "#FutureOfTech"]
     }}
   ]
 }}"""
@@ -1018,13 +1070,28 @@ Return ONLY valid JSON:
             if a.get("image_url")
         }
         items = []
-        for x in data.get("items", [])[:20]:
+        used_urls: set[str] = set()
+        for x in data.get("items", [])[:25]:
             if not isinstance(x, dict):
                 continue
             clean_u = (x.get("url") or "").split("?")[0].rstrip("/")
             if not x.get("image_url") and clean_u in img_by_url:
                 x["image_url"] = img_by_url[clean_u]
+            x["hashtags"] = _ensure_hashtags(x.get("hashtags") or [], x.get("topic", ""), x.get("source", ""))
             items.append(KnowledgeArticle(**x))
+            if clean_u:
+                used_urls.add(clean_u)
+        if len(items) < 20:
+            fallback = _build_fallback_knowledge(articles, sources_count).items
+            for fb in fallback:
+                clean_u = (fb.url or "").split("?")[0].rstrip("/")
+                if clean_u and clean_u in used_urls:
+                    continue
+                items.append(fb)
+                if clean_u:
+                    used_urls.add(clean_u)
+                if len(items) >= 20:
+                    break
         if not items:
             return _build_fallback_knowledge(articles, sources_count)
         return KnowledgeReport(
@@ -1084,6 +1151,8 @@ def knowledge_page() -> HTMLResponse:
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(60,64,67,0.08); overflow: hidden; overflow-wrap: anywhere; }
     .card-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
     .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: #e8f0fe; color: var(--accent); }
+    .hashtags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+    .hashtag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; background: #f1f3f4; color: #3c4043; }
     .source-tag { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
     .label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; margin-top: 10px; margin-bottom: 4px; }
     a { color: var(--accent); text-decoration: none; }
@@ -1184,6 +1253,10 @@ def knowledge_page() -> HTMLResponse:
           </ul>` : ''}
           <div class="label">🎯 Why It Matters to Everyday People</div>
           <div style="color:var(--muted); font-size:0.9rem;">${a.why_it_matters}</div>
+          ${a.hashtags && a.hashtags.length ? `
+          <div class="hashtags">
+            ${a.hashtags.map(tag => `<span class="hashtag">${tag}</span>`).join('')}
+          </div>` : ''}
         </div>
       `).join('');
     }
