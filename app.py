@@ -1300,6 +1300,124 @@ def knowledge_page() -> HTMLResponse:
     return HTMLResponse(content=html, headers={"Cache-Control": "public, s-maxage=60, stale-while-revalidate=300"})
 
 
+@app.get("/pillowfort")
+def pillowfort_page() -> HTMLResponse:
+    html = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pillowfort Arcade • AI News</title>
+  <style>
+    :root { --bg: #f8f9fa; --card: #ffffff; --border: #dadce0; --text: #202124; --muted: #5f6368; --accent: #1a73e8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow-x: hidden; font-family: "Google Sans", Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; border-top: 4px solid; border-image: linear-gradient(90deg, #4285f4 25%, #ea4335 25% 50%, #fbbc05 50% 75%, #34a853 75%) 1; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 20px 16px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button { background: var(--card); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; border-radius: 20px; cursor: pointer; font-size: 0.85rem; font-weight: 500; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(60,64,67,0.08); }
+    .url-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    input { flex: 1; min-width: 240px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 20px; font-size: 0.9rem; }
+    .frame-wrap { background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; height: 74vh; min-height: 460px; }
+    iframe { width: 100%; height: 100%; border: 0; display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🎮 Pillowfort Arcade</h1>
+        <div style="font-size:0.85rem; color:var(--muted);">Play &amp; embed Google Labs Pillowfort AI games directly inside AI News</div>
+      </div>
+      <div class="controls">
+        <a href="/"><button type="button">← Back to AI News</button></a>
+        <a id="openExternalLink" href="#" target="_blank" rel="noopener" style="display:none; text-decoration:none;"><button type="button">Open in New Tab ↗</button></a>
+      </div>
+    </header>
+
+    <div id="signinGate" class="card" style="display:none; text-align:center; padding:38px 24px; max-width:500px; margin:36px auto;">
+      <div style="font-size:2.2rem; margin-bottom:10px;">🔐</div>
+      <h2 style="margin:0 0 8px; font-size:1.25rem;">Sign in required</h2>
+      <p style="margin:0 0 18px; color:var(--muted); font-size:0.92rem;">Please sign in with your Google account on the main page to access Pillowfort Arcade.</p>
+      <a href="/"><button type="button" class="primary">Sign in on AI News →</button></a>
+    </div>
+
+    <div id="protectedPillowfort" style="display:none;">
+      <div class="url-bar">
+        <input id="pfUrlInput" type="url" placeholder="Paste your Google Labs Pillowfort game URL (https://...)" />
+        <button class="primary" onclick="savePillowfortUrl()">Load Game</button>
+      </div>
+      <div id="pfEmpty" class="card" style="text-align:center; padding:36px 20px; color:var(--muted);">
+        Paste a Pillowfort share URL above (or set <code>PILLOWFORT_URL</code> in Vercel Environment Variables) to launch it right here.
+      </div>
+      <div id="pfFrameWrap" class="frame-wrap" style="display:none;">
+        <iframe id="pfFrame" src="about:blank" allow="fullscreen; gamepad; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      </div>
+    </div>
+  </div>
+  <script>
+    const SERVER_PILLOWFORT_URL = __PILLOWFORT_URL__;
+    const PF_KEY = 'ai_news_pillowfort_url_v1';
+    const AUTH_USER_KEY = 'ai_news_google_user_v1';
+    const AUTH_COOKIE_NAME = 'ai_news_google_user_v1';
+
+    function isSignedIn() {
+      try {
+        const raw = localStorage.getItem(AUTH_USER_KEY);
+        if (raw && JSON.parse(raw)?.email) return true;
+      } catch {}
+      try {
+        const match = document.cookie.split('; ').find(r => r.startsWith(AUTH_COOKIE_NAME + '='));
+        if (match && JSON.parse(decodeURIComponent(match.split('=').slice(1).join('=')))?.email) return true;
+      } catch {}
+      return false;
+    }
+
+    function loadUrl(url) {
+      const clean = (url || '').trim();
+      const input = document.getElementById('pfUrlInput');
+      const empty = document.getElementById('pfEmpty');
+      const wrap = document.getElementById('pfFrameWrap');
+      const frame = document.getElementById('pfFrame');
+      const ext = document.getElementById('openExternalLink');
+      if (input && clean) input.value = clean;
+      if (clean && /^https?:\/\//i.test(clean)) {
+        empty.style.display = 'none';
+        wrap.style.display = 'block';
+        frame.src = clean;
+        ext.href = clean;
+        ext.style.display = 'inline-block';
+      } else {
+        empty.style.display = 'block';
+        wrap.style.display = 'none';
+        ext.style.display = 'none';
+      }
+    }
+
+    function savePillowfortUrl() {
+      const val = (document.getElementById('pfUrlInput').value || '').trim();
+      if (!/^https?:\/\//i.test(val)) return;
+      try { localStorage.setItem(PF_KEY, val); } catch {}
+      loadUrl(val);
+    }
+
+    if (isSignedIn()) {
+      document.getElementById('protectedPillowfort').style.display = 'block';
+      const initial = localStorage.getItem(PF_KEY) || SERVER_PILLOWFORT_URL || '';
+      loadUrl(initial);
+    } else {
+      document.getElementById('signinGate').style.display = 'block';
+    }
+  </script>
+</body>
+</html>"""
+    html = html.replace("__PILLOWFORT_URL__", json.dumps(os.environ.get("PILLOWFORT_URL", "")))
+    return HTMLResponse(content=html, headers={"Cache-Control": "public, s-maxage=60, stale-while-revalidate=300"})
+
+
 @app.get("/sw.js")
 def service_worker() -> Response:
     js = """const CACHE = 'ai-news-v1';
@@ -1587,6 +1705,7 @@ def index() -> HTMLResponse:
         </div>
         <button id="embedBtn" class="drawer-action-btn" onclick="copyEmbed(this)">🔗 Copy Embed Code</button>
         <a href="/knowledge" style="text-decoration:none;"><button type="button" class="drawer-action-btn">📚 AI Tech Knowledge Bar</button></a>
+        <a href="/pillowfort" style="text-decoration:none;"><button type="button" class="drawer-action-btn">🎮 Pillowfort Arcade</button></a>
         <a href="/admin" style="text-decoration:none;"><button type="button" class="drawer-action-btn">🛡️ Admin Audit</button></a>
       </div>
       <div class="drawer-section">
