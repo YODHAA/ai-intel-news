@@ -86,10 +86,13 @@ Build a single-file Python **FastAPI** web application (`app.py`) deployable to 
 
 ---
 
-## 7. Pillowfort Arcade Integration (`/pillowfort`)
+## 7. Pillowfort Arcade Integration (`/pillowfort` & Self-Hosted Godot Web Games)
 
-- Add a `🎮 Pillowfort Arcade` link in the side panel leading to a sign-in-gated `/pillowfort` page.
-- Allow embedding and playing Google Labs Pillowfort AI games via a pasted share URL (`localStorage`) or `PILLOWFORT_URL` environment variable, with an **Open in New Tab ↗** fallback.
+- Add a `🎮 Pillowfort Arcade` link in the side panel (positioned directly after `📚 AI Tech Knowledge Bar` and before `📖 Operational Triage Guide` and `🔗 Copy Embed Code`).
+- Export two Google Labs Pillowfort games (**Prompt Decay** and **Tech Pulse Grid**) via Godot Engine 4 to Web (HTML5) under `games/Prompt-Decay/html_folder/` and `games/Tech-Pulse-Grid/html_folder/`.
+- Serve `games/**` as static CDN assets in `vercel.json` (and via FastAPI `FileResponse` locally) with Godot 4's required cross-origin isolation headers (`Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, `Cross-Origin-Resource-Policy: same-origin`).
+- Embed both games inside `/pillowfort` with one-click switcher cards (**Play in Frame** + **Full Tab ↗**), custom URL loading, full-bleed mobile/PWA styling, and a Fullscreen + Landscape orientation mode.
+- Keep `COOP`/`COEP` strictly isolated to `/pillowfort` and `/games/*` (never on `/`) so Google Sign-In profile avatars (`lh3.googleusercontent.com`) load cleanly on the main page without CORP blocks, and configure `sw.js` (`ai-news-v2`) to bypass `/games/`.
 
 ---
 
@@ -98,3 +101,4 @@ Build a single-file Python **FastAPI** web application (`app.py`) deployable to 
 - Rebrand the application across all pages, manifest, and documentation to **Namma AI News** by **APNA ENTERPRISES**.
 - Display the registered business details (company name, physical address, contact phone, and business email) clearly in the app footer and side panel.
 - Maintain a local gitignored `.env` template, sync secrets securely to Vercel Production, and push clean commits (zero keys or secrets) to `https://github.com/YODHAA/ai-intel-news` along with a professional `README.md` and `prompt.md`.
+- Keep all prompts and architectural decisions logged in `prompt.md` (with zero secrets or passcodes).
