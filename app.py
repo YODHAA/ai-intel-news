@@ -13,7 +13,7 @@ import feedparser
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
@@ -1300,6 +1300,34 @@ def knowledge_page() -> HTMLResponse:
     return HTMLResponse(content=html, headers={"Cache-Control": "public, s-maxage=60, stale-while-revalidate=300"})
 
 
+LOCAL_PILLOWFORT_GAMES = [
+    {
+        "name": "Prompt Decay",
+        "url": "/games/Prompt-Decay/html_folder/Prompt%20Decay.html",
+    },
+    {
+        "name": "Tech Pulse Grid",
+        "url": "/games/Tech-Pulse-Grid/html_folder/Tech%20Pulse%20Grid.html",
+    },
+]
+
+
+@app.get("/games/{file_path:path}")
+def serve_game_file(file_path: str) -> FileResponse:
+    base = Path(__file__).resolve().parent / "games"
+    target = (base / file_path).resolve()
+    if not str(target).startswith(str(base)) or not target.is_file():
+        raise HTTPException(status_code=404, detail="Game asset not found")
+    return FileResponse(
+        target,
+        headers={
+            "Cross-Origin-Opener-Policy": "same-origin",
+            "Cross-Origin-Embedder-Policy": "require-corp",
+            "Cross-Origin-Resource-Policy": "same-origin",
+        },
+    )
+
+
 @app.get("/pillowfort")
 def pillowfort_page() -> HTMLResponse:
     html = """<!DOCTYPE html>
@@ -1652,6 +1680,23 @@ def index() -> HTMLResponse:
     </div>
     <div id="feed"></div>
     </div>
+    <div id="gameModalBackdrop" class="auth-backdrop" onclick="closeGameModal()"></div>
+    <div id="gameModal" style="display:none; position:fixed; inset:16px; z-index:1100; background:var(--card); border:1px solid var(--border); border-radius:14px; box-shadow:0 12px 40px rgba(0,0,0,0.28); flex-direction:column; overflow:hidden;">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:12px 16px; border-bottom:1px solid var(--border); background:#f8f9fa;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <strong style="font-size:1rem;">🎮 Pillowfort Arcade</strong>
+          <button id="gameTab0" type="button" onclick="selectModalGame(0)">Prompt Decay</button>
+          <button id="gameTab1" type="button" onclick="selectModalGame(1)">Tech Pulse Grid</button>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" onclick="fullscreenGameFrame()">⛶ Fullscreen</button>
+          <button type="button" onclick="closeGameModal()">✕ Close</button>
+        </div>
+      </div>
+      <div style="flex:1; background:#000; position:relative;">
+        <iframe id="gameModalFrame" src="about:blank" style="width:100%; height:100%; border:0; display:block;" allow="fullscreen; gamepad; autoplay"></iframe>
+      </div>
+    </div>
     <footer style="margin-top:32px; padding:18px 0 8px; border-top:1px solid var(--border); font-size:0.82rem; color:var(--muted); line-height:1.6;">
       <strong style="color:var(--text);">Namma AI News</strong> — Operated by <strong style="color:var(--text);">APNA ENTERPRISES</strong> (APNA ENTERPRISES holds the Namma AI News company)<br/>
       📍 Hno: 50, 11th Main, 15th Cross, Shantinagar, Bengaluru Urban, 560030<br/>
@@ -1712,7 +1757,7 @@ def index() -> HTMLResponse:
           <div id="installGuideBody"></div>
         </div>
         <a href="/knowledge" style="text-decoration:none;"><button type="button" class="drawer-action-btn">📚 AI Tech Knowledge Bar</button></a>
-        <a href="/pillowfort" style="text-decoration:none;"><button type="button" class="drawer-action-btn">🎮 Pillowfort Arcade</button></a>
+        <button type="button" class="drawer-action-btn" onclick="openGameModal(0)">🎮 Pillowfort Arcade</button>
         <button class="drawer-action-btn" onclick="togglePlaybook()">📖 Operational Triage Guide</button>
         <div id="playbookPanel" class="auth-note" style="display:none;">
           <strong>P0 (90–100)</strong>: Immediate (&lt;1 hr) — Trigger incident bridge or executive brief.<br/>
@@ -2252,8 +2297,48 @@ def index() -> HTMLResponse:
       initGoogleSignIn();
     }
 
+    const EMBEDDED_GAMES = [
+      { name: 'Prompt Decay', url: '/games/Prompt-Decay/html_folder/Prompt%20Decay.html' },
+      { name: 'Tech Pulse Grid', url: '/games/Tech-Pulse-Grid/html_folder/Tech%20Pulse%20Grid.html' },
+    ];
+
+    function openGameModal(idx = 0) {
+      playFx('click');
+      toggleAuthDrawer(false);
+      document.getElementById('gameModalBackdrop').classList.add('open');
+      const modal = document.getElementById('gameModal');
+      modal.style.display = 'flex';
+      selectModalGame(idx);
+    }
+
+    function selectModalGame(idx) {
+      const game = EMBEDDED_GAMES[idx] || EMBEDDED_GAMES[0];
+      const frame = document.getElementById('gameModalFrame');
+      if (frame) frame.src = game.url;
+      EMBEDDED_GAMES.forEach((_, i) => {
+        const b = document.getElementById('gameTab' + i);
+        if (b) b.classList.toggle('active', i === idx);
+      });
+    }
+
+    function closeGameModal() {
+      document.getElementById('gameModalBackdrop').classList.remove('open');
+      const modal = document.getElementById('gameModal');
+      modal.style.display = 'none';
+      const frame = document.getElementById('gameModalFrame');
+      if (frame) frame.src = 'about:blank';
+    }
+
+    function fullscreenGameFrame() {
+      const frame = document.getElementById('gameModalFrame');
+      if (frame && frame.requestFullscreen) frame.requestFullscreen().catch(() => {});
+    }
+
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') toggleAuthDrawer(false);
+      if (e.key === 'Escape') {
+        toggleAuthDrawer(false);
+        closeGameModal();
+      }
     });
 
     handleGoogleRedirectCallback();
@@ -2266,5 +2351,9 @@ def index() -> HTMLResponse:
     html = html.replace("__GOOGLE_CLIENT_ID__", json.dumps(os.environ.get("GOOGLE_CLIENT_ID", "")))
     return HTMLResponse(
         content=html,
-        headers={"Cache-Control": "public, s-maxage=60, stale-while-revalidate=300"},
+        headers={
+            "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+            "Cross-Origin-Opener-Policy": "same-origin",
+            "Cross-Origin-Embedder-Policy": "credentialless",
+        },
     )
