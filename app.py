@@ -1320,6 +1320,9 @@ def pillowfort_page() -> HTMLResponse:
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(60,64,67,0.08); }
     .url-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .game-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .game-tab { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 9px 16px; border-radius: 20px; cursor: pointer; font-size: 0.88rem; font-weight: 600; }
+    .game-tab.active { background: #e8f0fe; border-color: #d2e3fc; color: var(--accent); }
     input { flex: 1; min-width: 240px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 20px; font-size: 0.9rem; }
     .frame-wrap { background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; height: 74vh; min-height: 460px; }
     iframe { width: 100%; height: 100%; border: 0; display: block; }
@@ -1346,12 +1349,13 @@ def pillowfort_page() -> HTMLResponse:
     </div>
 
     <div id="protectedPillowfort" style="display:none;">
+      <div id="gameTabs" class="game-tabs" style="display:none;"></div>
       <div class="url-bar">
-        <input id="pfUrlInput" type="url" placeholder="Paste your Google Labs Pillowfort game URL (https://...)" />
+        <input id="pfUrlInput" type="url" placeholder="Or paste any Google Labs Pillowfort game URL (https://...)" />
         <button class="primary" onclick="savePillowfortUrl()">Load Game</button>
       </div>
       <div id="pfEmpty" class="card" style="text-align:center; padding:36px 20px; color:var(--muted);">
-        Paste a Pillowfort share URL above (or set <code>PILLOWFORT_URL</code> in Vercel Environment Variables) to launch it right here.
+        Choose a game above, paste a Pillowfort share URL, or set <code>PILLOWFORT_GAME_1_URL</code> &amp; <code>PILLOWFORT_GAME_2_URL</code> in Vercel Environment Variables.
       </div>
       <div id="pfFrameWrap" class="frame-wrap" style="display:none;">
         <iframe id="pfFrame" src="about:blank" allow="fullscreen; gamepad; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
@@ -1359,10 +1363,11 @@ def pillowfort_page() -> HTMLResponse:
     </div>
   </div>
   <script>
-    const SERVER_PILLOWFORT_URL = __PILLOWFORT_URL__;
+    const SERVER_GAMES = __PILLOWFORT_GAMES__;
     const PF_KEY = 'ai_news_pillowfort_url_v1';
     const AUTH_USER_KEY = 'ai_news_google_user_v1';
     const AUTH_COOKIE_NAME = 'ai_news_google_user_v1';
+    let activeUrl = '';
 
     function isSignedIn() {
       try {
@@ -1376,8 +1381,30 @@ def pillowfort_page() -> HTMLResponse:
       return false;
     }
 
+    function renderGameTabs() {
+      const tabs = document.getElementById('gameTabs');
+      if (!SERVER_GAMES || !SERVER_GAMES.length) {
+        tabs.style.display = 'none';
+        return;
+      }
+      tabs.style.display = 'flex';
+      tabs.innerHTML = SERVER_GAMES.map((g, idx) => `
+        <button type="button" class="game-tab ${activeUrl === g.url ? 'active' : ''}" onclick="selectPresetGame(${idx})">
+          🎮 ${g.name}
+        </button>
+      `).join('');
+    }
+
+    function selectPresetGame(idx) {
+      const game = SERVER_GAMES[idx];
+      if (!game || !game.url) return;
+      try { localStorage.setItem(PF_KEY, game.url); } catch {}
+      loadUrl(game.url);
+    }
+
     function loadUrl(url) {
       const clean = (url || '').trim();
+      activeUrl = clean;
       const input = document.getElementById('pfUrlInput');
       const empty = document.getElementById('pfEmpty');
       const wrap = document.getElementById('pfFrameWrap');
@@ -1395,6 +1422,7 @@ def pillowfort_page() -> HTMLResponse:
         wrap.style.display = 'none';
         ext.style.display = 'none';
       }
+      renderGameTabs();
     }
 
     function savePillowfortUrl() {
@@ -1406,7 +1434,8 @@ def pillowfort_page() -> HTMLResponse:
 
     if (isSignedIn()) {
       document.getElementById('protectedPillowfort').style.display = 'block';
-      const initial = localStorage.getItem(PF_KEY) || SERVER_PILLOWFORT_URL || '';
+      const saved = localStorage.getItem(PF_KEY) || '';
+      const initial = saved || (SERVER_GAMES[0] ? SERVER_GAMES[0].url : '');
       loadUrl(initial);
     } else {
       document.getElementById('signinGate').style.display = 'block';
@@ -1414,7 +1443,16 @@ def pillowfort_page() -> HTMLResponse:
   </script>
 </body>
 </html>"""
-    html = html.replace("__PILLOWFORT_URL__", json.dumps(os.environ.get("PILLOWFORT_URL", "")))
+    games: list[dict[str, str]] = []
+    g1_url = os.environ.get("PILLOWFORT_GAME_1_URL") or os.environ.get("PILLOWFORT_URL", "")
+    g1_name = os.environ.get("PILLOWFORT_GAME_1_NAME") or "Game 1"
+    g2_url = os.environ.get("PILLOWFORT_GAME_2_URL", "")
+    g2_name = os.environ.get("PILLOWFORT_GAME_2_NAME") or "Game 2"
+    if g1_url.strip():
+        games.append({"name": g1_name.strip(), "url": g1_url.strip()})
+    if g2_url.strip():
+        games.append({"name": g2_name.strip(), "url": g2_url.strip()})
+    html = html.replace("__PILLOWFORT_GAMES__", json.dumps(games))
     return HTMLResponse(content=html, headers={"Cache-Control": "public, s-maxage=60, stale-while-revalidate=300"})
 
 
