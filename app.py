@@ -1320,9 +1320,10 @@ def pillowfort_page() -> HTMLResponse:
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(60,64,67,0.08); }
     .url-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
-    .game-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .game-tab { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 9px 16px; border-radius: 20px; cursor: pointer; font-size: 0.88rem; font-weight: 600; }
-    .game-tab.active { background: #e8f0fe; border-color: #d2e3fc; color: var(--accent); }
+    .game-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .game-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; box-shadow: 0 1px 2px rgba(60,64,67,0.08); }
+    .game-card.active { border-color: var(--accent); background: #f8fbff; }
+    .game-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     input { flex: 1; min-width: 240px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 20px; font-size: 0.9rem; }
     .frame-wrap { background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; height: 74vh; min-height: 460px; }
     iframe { width: 100%; height: 100%; border: 0; display: block; }
@@ -1387,11 +1388,18 @@ def pillowfort_page() -> HTMLResponse:
         tabs.style.display = 'none';
         return;
       }
-      tabs.style.display = 'flex';
+      tabs.style.display = 'grid';
       tabs.innerHTML = SERVER_GAMES.map((g, idx) => `
-        <button type="button" class="game-tab ${activeUrl === g.url ? 'active' : ''}" onclick="selectPresetGame(${idx})">
-          🎮 ${g.name}
-        </button>
+        <div class="game-card ${activeUrl === g.url ? 'active' : ''}">
+          <div>
+            <div style="font-size:1.05rem; font-weight:700;">🎮 ${g.name}</div>
+            <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">Google Labs Pillowfort Experience</div>
+          </div>
+          <div class="game-actions">
+            <a href="${g.url}" target="_blank" rel="noopener" style="text-decoration:none;"><button type="button" class="primary">Play Game ↗</button></a>
+            <button type="button" onclick="selectPresetGame(${idx})">Try Embed</button>
+          </div>
+        </div>
       `).join('');
     }
 
@@ -1402,7 +1410,7 @@ def pillowfort_page() -> HTMLResponse:
       loadUrl(game.url);
     }
 
-    function loadUrl(url) {
+    function loadUrl(url, showEmbed = true) {
       const clean = (url || '').trim();
       activeUrl = clean;
       const input = document.getElementById('pfUrlInput');
@@ -1412,13 +1420,18 @@ def pillowfort_page() -> HTMLResponse:
       const ext = document.getElementById('openExternalLink');
       if (input && clean) input.value = clean;
       if (clean && /^https?:\/\//i.test(clean)) {
-        empty.style.display = 'none';
-        wrap.style.display = 'block';
-        frame.src = clean;
         ext.href = clean;
         ext.style.display = 'inline-block';
+        if (showEmbed) {
+          empty.style.display = 'none';
+          wrap.style.display = 'block';
+          frame.src = clean;
+        } else {
+          empty.style.display = 'none';
+          wrap.style.display = 'none';
+        }
       } else {
-        empty.style.display = 'block';
+        empty.style.display = SERVER_GAMES.length ? 'none' : 'block';
         wrap.style.display = 'none';
         ext.style.display = 'none';
       }
@@ -1429,14 +1442,14 @@ def pillowfort_page() -> HTMLResponse:
       const val = (document.getElementById('pfUrlInput').value || '').trim();
       if (!/^https?:\/\//i.test(val)) return;
       try { localStorage.setItem(PF_KEY, val); } catch {}
-      loadUrl(val);
+      loadUrl(val, true);
     }
 
     if (isSignedIn()) {
       document.getElementById('protectedPillowfort').style.display = 'block';
       const saved = localStorage.getItem(PF_KEY) || '';
       const initial = saved || (SERVER_GAMES[0] ? SERVER_GAMES[0].url : '');
-      loadUrl(initial);
+      loadUrl(initial, false);
     } else {
       document.getElementById('signinGate').style.display = 'block';
     }
