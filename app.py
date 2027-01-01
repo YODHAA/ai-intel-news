@@ -1353,22 +1353,17 @@ def pillowfort_page() -> HTMLResponse:
       <div id="gameTabs" class="game-tabs" style="display:none;"></div>
       <div class="url-bar">
         <input id="pfUrlInput" type="url" placeholder="Or paste any Google Labs Pillowfort game URL (https://...)" />
-        <button class="primary" onclick="savePillowfortUrl()">Load Game</button>
+        <button class="primary" onclick="openCustomPillowfortUrl()">Open Game ↗</button>
       </div>
-      <div id="pfEmpty" class="card" style="text-align:center; padding:36px 20px; color:var(--muted);">
-        Choose a game above, paste a Pillowfort share URL, or set <code>PILLOWFORT_GAME_1_URL</code> &amp; <code>PILLOWFORT_GAME_2_URL</code> in Vercel Environment Variables.
-      </div>
-      <div id="pfFrameWrap" class="frame-wrap" style="display:none;">
-        <iframe id="pfFrame" src="about:blank" allow="fullscreen; gamepad; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      <div id="pfEmpty" class="card" style="text-align:center; padding:36px 20px; color:var(--muted); display:none;">
+        Paste a Pillowfort share URL above or set <code>PILLOWFORT_GAME_1_URL</code> &amp; <code>PILLOWFORT_GAME_2_URL</code> in Vercel Environment Variables.
       </div>
     </div>
   </div>
   <script>
     const SERVER_GAMES = __PILLOWFORT_GAMES__;
-    const PF_KEY = 'ai_news_pillowfort_url_v1';
     const AUTH_USER_KEY = 'ai_news_google_user_v1';
     const AUTH_COOKIE_NAME = 'ai_news_google_user_v1';
-    let activeUrl = '';
 
     function isSignedIn() {
       try {
@@ -1384,72 +1379,36 @@ def pillowfort_page() -> HTMLResponse:
 
     function renderGameTabs() {
       const tabs = document.getElementById('gameTabs');
+      const empty = document.getElementById('pfEmpty');
       if (!SERVER_GAMES || !SERVER_GAMES.length) {
         tabs.style.display = 'none';
+        empty.style.display = 'block';
         return;
       }
+      empty.style.display = 'none';
       tabs.style.display = 'grid';
-      tabs.innerHTML = SERVER_GAMES.map((g, idx) => `
-        <div class="game-card ${activeUrl === g.url ? 'active' : ''}">
+      tabs.innerHTML = SERVER_GAMES.map((g) => `
+        <div class="game-card">
           <div>
             <div style="font-size:1.05rem; font-weight:700;">🎮 ${g.name}</div>
             <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">Google Labs Pillowfort Experience</div>
           </div>
           <div class="game-actions">
             <a href="${g.url}" target="_blank" rel="noopener" style="text-decoration:none;"><button type="button" class="primary">Play Game ↗</button></a>
-            <button type="button" onclick="selectPresetGame(${idx})">Try Embed</button>
           </div>
         </div>
       `).join('');
     }
 
-    function selectPresetGame(idx) {
-      const game = SERVER_GAMES[idx];
-      if (!game || !game.url) return;
-      try { localStorage.setItem(PF_KEY, game.url); } catch {}
-      loadUrl(game.url);
-    }
-
-    function loadUrl(url, showEmbed = true) {
-      const clean = (url || '').trim();
-      activeUrl = clean;
-      const input = document.getElementById('pfUrlInput');
-      const empty = document.getElementById('pfEmpty');
-      const wrap = document.getElementById('pfFrameWrap');
-      const frame = document.getElementById('pfFrame');
-      const ext = document.getElementById('openExternalLink');
-      if (input && clean) input.value = clean;
-      if (clean && /^https?:\/\//i.test(clean)) {
-        ext.href = clean;
-        ext.style.display = 'inline-block';
-        if (showEmbed) {
-          empty.style.display = 'none';
-          wrap.style.display = 'block';
-          frame.src = clean;
-        } else {
-          empty.style.display = 'none';
-          wrap.style.display = 'none';
-        }
-      } else {
-        empty.style.display = SERVER_GAMES.length ? 'none' : 'block';
-        wrap.style.display = 'none';
-        ext.style.display = 'none';
-      }
-      renderGameTabs();
-    }
-
-    function savePillowfortUrl() {
+    function openCustomPillowfortUrl() {
       const val = (document.getElementById('pfUrlInput').value || '').trim();
       if (!/^https?:\/\//i.test(val)) return;
-      try { localStorage.setItem(PF_KEY, val); } catch {}
-      loadUrl(val, true);
+      window.open(val, '_blank', 'noopener');
     }
 
     if (isSignedIn()) {
       document.getElementById('protectedPillowfort').style.display = 'block';
-      const saved = localStorage.getItem(PF_KEY) || '';
-      const initial = saved || (SERVER_GAMES[0] ? SERVER_GAMES[0].url : '');
-      loadUrl(initial, false);
+      renderGameTabs();
     } else {
       document.getElementById('signinGate').style.display = 'block';
     }
