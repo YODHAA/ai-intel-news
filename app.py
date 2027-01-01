@@ -1458,20 +1458,24 @@ def pillowfort_page() -> HTMLResponse:
 
 @app.get("/sw.js")
 def service_worker() -> Response:
-    js = """const CACHE = 'ai-news-v1';
+    js = """const CACHE = 'ai-news-v2';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.json', '/icon.svg'])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/manifest.json', '/icon.svg'])));
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(self.clients.claim());
+  e.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  if (e.request.url.includes('/games/')) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {
-        if (res.ok && (e.request.url.endsWith('/') || e.request.url.includes('/api/intel'))) {
+        if (res.ok && e.request.url.includes('/api/intel')) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(e.request, copy));
         }
@@ -1689,12 +1693,13 @@ def index() -> HTMLResponse:
           <button id="gameTab1" type="button" onclick="selectModalGame(1)">Tech Pulse Grid</button>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
+          <a id="gameOpenDirect" href="#" target="_blank" rel="noopener" style="text-decoration:none;"><button type="button">↗ Full Tab</button></a>
           <button type="button" onclick="fullscreenGameFrame()">⛶ Fullscreen</button>
           <button type="button" onclick="closeGameModal()">✕ Close</button>
         </div>
       </div>
       <div style="flex:1; background:#000; position:relative;">
-        <iframe id="gameModalFrame" src="about:blank" style="width:100%; height:100%; border:0; display:block;" allow="fullscreen; gamepad; autoplay"></iframe>
+        <iframe id="gameModalFrame" src="about:blank" style="width:100%; height:100%; border:0; display:block;" allow="cross-origin-isolated; fullscreen; gamepad; autoplay"></iframe>
       </div>
     </div>
     <footer style="margin-top:32px; padding:18px 0 8px; border-top:1px solid var(--border); font-size:0.82rem; color:var(--muted); line-height:1.6;">
@@ -2315,6 +2320,8 @@ def index() -> HTMLResponse:
       const game = EMBEDDED_GAMES[idx] || EMBEDDED_GAMES[0];
       const frame = document.getElementById('gameModalFrame');
       if (frame) frame.src = game.url;
+      const direct = document.getElementById('gameOpenDirect');
+      if (direct) direct.href = game.url;
       EMBEDDED_GAMES.forEach((_, i) => {
         const b = document.getElementById('gameTab' + i);
         if (b) b.classList.toggle('active', i === idx);
@@ -2352,8 +2359,8 @@ def index() -> HTMLResponse:
     return HTMLResponse(
         content=html,
         headers={
-            "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+            "Cache-Control": "no-cache",
             "Cross-Origin-Opener-Policy": "same-origin",
-            "Cross-Origin-Embedder-Policy": "credentialless",
+            "Cross-Origin-Embedder-Policy": "require-corp",
         },
     )
