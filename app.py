@@ -1790,7 +1790,7 @@ def index() -> HTMLResponse:
           <div id="installGuideBody"></div>
         </div>
         <a href="/knowledge" style="text-decoration:none;"><button type="button" class="drawer-action-btn">📚 AI Tech Knowledge Bar</button></a>
-        <button type="button" class="drawer-action-btn" onclick="openGameModal(0)">🎮 Pillowfort Arcade</button>
+        <a href="/pillowfort" style="text-decoration:none;"><button type="button" class="drawer-action-btn">🎮 Pillowfort Arcade</button></a>
         <button class="drawer-action-btn" onclick="togglePlaybook()">📖 Operational Triage Guide</button>
         <div id="playbookPanel" class="auth-note" style="display:none;">
           <strong>P0 (90–100)</strong>: Immediate (&lt;1 hr) — Trigger incident bridge or executive brief.<br/>
@@ -2405,7 +2405,5 @@ def index() -> HTMLResponse:
         content=html,
         headers={
             "Cache-Control": "no-cache",
-            "Cross-Origin-Opener-Policy": "same-origin",
-            "Cross-Origin-Embedder-Policy": "require-corp",
         },
     )
