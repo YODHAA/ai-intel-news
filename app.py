@@ -1652,6 +1652,17 @@ def index() -> HTMLResponse:
       .container { padding: 16px 14px; }
       .card { padding: 16px; }
       .meter-wrap { max-width: 100%; }
+      #gameModal { inset: 0 !important; border-radius: 0 !important; border: 0 !important; }
+    }
+    .game-modal-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: #f8f9fa; }
+    .rotate-hint { display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: #fff8e1; border-bottom: 1px solid #ffe082; font-size: 0.82rem; color: #5f4300; }
+    @media (max-width: 768px) {
+      #gameModal { inset: 0 !important; border-radius: 0 !important; border: 0 !important; }
+      .game-modal-bar { padding: 6px 10px; }
+      .game-modal-bar button { padding: 5px 10px; font-size: 0.78rem; }
+    }
+    @media (max-width: 768px) and (orientation: portrait) {
+      .rotate-hint { display: flex; }
     }
   </style>
 </head>
@@ -1698,19 +1709,23 @@ def index() -> HTMLResponse:
     </div>
     <div id="gameModalBackdrop" class="auth-backdrop" onclick="closeGameModal()"></div>
     <div id="gameModal" style="display:none; position:fixed; inset:16px; z-index:1100; background:var(--card); border:1px solid var(--border); border-radius:14px; box-shadow:0 12px 40px rgba(0,0,0,0.28); flex-direction:column; overflow:hidden;">
-      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:12px 16px; border-bottom:1px solid var(--border); background:#f8f9fa;">
-        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-          <strong style="font-size:1rem;">🎮 Pillowfort Arcade</strong>
+      <div class="game-modal-bar">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+          <strong style="font-size:0.95rem;">🎮 Arcade</strong>
           <button id="gameTab0" type="button" onclick="selectModalGame(0)">Prompt Decay</button>
           <button id="gameTab1" type="button" onclick="selectModalGame(1)">Tech Pulse Grid</button>
         </div>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <a id="gameOpenDirect" href="#" target="_blank" rel="noopener" style="text-decoration:none;"><button type="button">↗ Full Tab</button></a>
-          <button type="button" onclick="fullscreenGameFrame()">⛶ Fullscreen</button>
-          <button type="button" onclick="closeGameModal()">✕ Close</button>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <a id="gameOpenDirect" href="#" target="_blank" rel="noopener" style="text-decoration:none;"><button type="button">↗ Tab</button></a>
+          <button type="button" class="primary" onclick="fullscreenGameFrame()">⛶ Fullscreen</button>
+          <button type="button" onclick="closeGameModal()">✕</button>
         </div>
       </div>
-      <div style="flex:1; background:#000; position:relative;">
+      <div id="rotateHint" class="rotate-hint">
+        <span>📱 Rotate phone sideways or tap Fullscreen for larger game text</span>
+        <button type="button" onclick="fullscreenGameFrame()" style="padding:4px 10px; font-size:0.76rem; white-space:nowrap;">Rotate / Fullscreen</button>
+      </div>
+      <div style="flex:1; background:#000; position:relative; min-height:0;">
         <iframe id="gameModalFrame" src="about:blank" style="width:100%; height:100%; border:0; display:block;" allow="cross-origin-isolated; fullscreen; gamepad; autoplay"></iframe>
       </div>
     </div>
@@ -2341,6 +2356,12 @@ def index() -> HTMLResponse:
     }
 
     function closeGameModal() {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      if (screen.orientation && screen.orientation.unlock) {
+        try { screen.orientation.unlock(); } catch {}
+      }
       document.getElementById('gameModalBackdrop').classList.remove('open');
       const modal = document.getElementById('gameModal');
       modal.style.display = 'none';
@@ -2348,9 +2369,18 @@ def index() -> HTMLResponse:
       if (frame) frame.src = 'about:blank';
     }
 
-    function fullscreenGameFrame() {
-      const frame = document.getElementById('gameModalFrame');
-      if (frame && frame.requestFullscreen) frame.requestFullscreen().catch(() => {});
+    async function fullscreenGameFrame() {
+      const target = document.getElementById('gameModalFrame') || document.getElementById('gameModal');
+      try {
+        if (target && target.requestFullscreen) {
+          await target.requestFullscreen();
+        } else if (target && target.webkitRequestFullscreen) {
+          target.webkitRequestFullscreen();
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch {}
     }
 
     window.addEventListener('keydown', (e) => {
