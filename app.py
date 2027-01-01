@@ -1701,6 +1701,8 @@ def index() -> HTMLResponse:
           </div>
           <div id="installGuideBody"></div>
         </div>
+        <a href="/knowledge" style="text-decoration:none;"><button type="button" class="drawer-action-btn">📚 AI Tech Knowledge Bar</button></a>
+        <a href="/pillowfort" style="text-decoration:none;"><button type="button" class="drawer-action-btn">🎮 Pillowfort Arcade</button></a>
         <button class="drawer-action-btn" onclick="togglePlaybook()">📖 Operational Triage Guide</button>
         <div id="playbookPanel" class="auth-note" style="display:none;">
           <strong>P0 (90–100)</strong>: Immediate (&lt;1 hr) — Trigger incident bridge or executive brief.<br/>
@@ -1709,8 +1711,6 @@ def index() -> HTMLResponse:
           <strong>P3 (1–39)</strong>: Monitor — Informational trend tracking.
         </div>
         <button id="embedBtn" class="drawer-action-btn" onclick="copyEmbed(this)">🔗 Copy Embed Code</button>
-        <a href="/knowledge" style="text-decoration:none;"><button type="button" class="drawer-action-btn">📚 AI Tech Knowledge Bar</button></a>
-        <a href="/pillowfort" style="text-decoration:none;"><button type="button" class="drawer-action-btn">🎮 Pillowfort Arcade</button></a>
         <a href="/admin" style="text-decoration:none;"><button type="button" class="drawer-action-btn">🛡️ Admin Audit</button></a>
       </div>
       <div class="drawer-section">
