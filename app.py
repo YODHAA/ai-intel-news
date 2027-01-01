@@ -1378,13 +1378,13 @@ def pillowfort_page() -> HTMLResponse:
     </div>
 
     <div id="protectedPillowfort" style="display:none;">
-      <div id="gameTabs" class="game-tabs" style="display:none;"></div>
+      <div id="gameTabs" class="game-tabs"></div>
       <div class="url-bar">
-        <input id="pfUrlInput" type="url" placeholder="Or paste any Google Labs Pillowfort game URL (https://...)" />
-        <button class="primary" onclick="openCustomPillowfortUrl()">Open Game ↗</button>
+        <input id="pfUrlInput" type="url" placeholder="Or paste any game URL (https://...)" />
+        <button class="primary" onclick="loadCustomPillowfortUrl()">Load in Frame</button>
       </div>
-      <div id="pfEmpty" class="card" style="text-align:center; padding:36px 20px; color:var(--muted); display:none;">
-        Paste a Pillowfort share URL above or set <code>PILLOWFORT_GAME_1_URL</code> &amp; <code>PILLOWFORT_GAME_2_URL</code> in Vercel Environment Variables.
+      <div id="pfFrameWrap" class="frame-wrap">
+        <iframe id="pfFrame" src="about:blank" allow="cross-origin-isolated; fullscreen; gamepad; autoplay"></iframe>
       </div>
     </div>
   </div>
@@ -1392,6 +1392,7 @@ def pillowfort_page() -> HTMLResponse:
     const SERVER_GAMES = __PILLOWFORT_GAMES__;
     const AUTH_USER_KEY = 'ai_news_google_user_v1';
     const AUTH_COOKIE_NAME = 'ai_news_google_user_v1';
+    let activeUrl = '';
 
     function isSignedIn() {
       try {
@@ -1407,53 +1408,64 @@ def pillowfort_page() -> HTMLResponse:
 
     function renderGameTabs() {
       const tabs = document.getElementById('gameTabs');
-      const empty = document.getElementById('pfEmpty');
-      if (!SERVER_GAMES || !SERVER_GAMES.length) {
-        tabs.style.display = 'none';
-        empty.style.display = 'block';
-        return;
-      }
-      empty.style.display = 'none';
-      tabs.style.display = 'grid';
-      tabs.innerHTML = SERVER_GAMES.map((g) => `
-        <div class="game-card">
+      tabs.innerHTML = SERVER_GAMES.map((g, idx) => `
+        <div class="game-card ${activeUrl === g.url ? 'active' : ''}">
           <div>
             <div style="font-size:1.05rem; font-weight:700;">🎮 ${g.name}</div>
-            <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">Google Labs Pillowfort Experience</div>
+            <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">Play embedded directly inside Namma AI News</div>
           </div>
           <div class="game-actions">
-            <a href="${g.url}" target="_blank" rel="noopener" style="text-decoration:none;"><button type="button" class="primary">Play Game ↗</button></a>
+            <button type="button" class="primary" onclick="selectGame(${idx})">Play in Frame</button>
+            <a href="${g.url}" target="_blank" rel="noopener" style="text-decoration:none;"><button type="button">Full Tab ↗</button></a>
           </div>
         </div>
       `).join('');
     }
 
-    function openCustomPillowfortUrl() {
+    function selectGame(idx) {
+      const g = SERVER_GAMES[idx];
+      if (!g) return;
+      loadUrl(g.url);
+    }
+
+    function loadUrl(url) {
+      const clean = (url || '').trim();
+      if (!clean) return;
+      activeUrl = clean;
+      document.getElementById('pfFrame').src = clean;
+      document.getElementById('pfUrlInput').value = clean;
+      const ext = document.getElementById('openExternalLink');
+      if (ext) {
+        ext.href = clean;
+        ext.style.display = 'inline-block';
+      }
+      renderGameTabs();
+    }
+
+    function loadCustomPillowfortUrl() {
       const val = (document.getElementById('pfUrlInput').value || '').trim();
-      if (!/^https?:\/\//i.test(val)) return;
-      window.open(val, '_blank', 'noopener');
+      if (!val) return;
+      loadUrl(val);
     }
 
     if (isSignedIn()) {
       document.getElementById('protectedPillowfort').style.display = 'block';
-      renderGameTabs();
+      if (SERVER_GAMES.length) loadUrl(SERVER_GAMES[0].url);
     } else {
       document.getElementById('signinGate').style.display = 'block';
     }
   </script>
 </body>
 </html>"""
-    games: list[dict[str, str]] = []
-    g1_url = os.environ.get("PILLOWFORT_GAME_1_URL") or os.environ.get("PILLOWFORT_URL", "")
-    g1_name = os.environ.get("PILLOWFORT_GAME_1_NAME") or "Game 1"
-    g2_url = os.environ.get("PILLOWFORT_GAME_2_URL", "")
-    g2_name = os.environ.get("PILLOWFORT_GAME_2_NAME") or "Game 2"
-    if g1_url.strip():
-        games.append({"name": g1_name.strip(), "url": g1_url.strip()})
-    if g2_url.strip():
-        games.append({"name": g2_name.strip(), "url": g2_url.strip()})
-    html = html.replace("__PILLOWFORT_GAMES__", json.dumps(games))
-    return HTMLResponse(content=html, headers={"Cache-Control": "public, s-maxage=60, stale-while-revalidate=300"})
+    html = html.replace("__PILLOWFORT_GAMES__", json.dumps(LOCAL_PILLOWFORT_GAMES))
+    return HTMLResponse(
+        content=html,
+        headers={
+            "Cache-Control": "no-cache",
+            "Cross-Origin-Opener-Policy": "same-origin",
+            "Cross-Origin-Embedder-Policy": "require-corp",
+        },
+    )
 
 
 @app.get("/sw.js")
