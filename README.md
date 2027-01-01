@@ -1,4 +1,8 @@
-# AI News — Global AI Intelligence, Knowledge Bar & Triage Platform
+# Namma AI News — Global AI Intelligence, Knowledge Bar & Triage Platform
+
+> **Operated by:** **APNA ENTERPRISES** (APNA ENTERPRISES holds the Namma AI News company)  
+> **Registered Address:** Hno: 50, 11th Main, 15th Cross, Shantinagar, Bengaluru Urban, 560030  
+> **Business Contact:** +917905168944 | saurabhsingh4589@gmail.com  
 
 A fast, single-service **FastAPI** web & Progressive Web App (PWA) that scans global AI news feeds and engineering blogs, summarizes complex developments in plain English with **Root Cause Analysis (RCA)**, **1–100 priority scoring**, **action playbooks**, and a **3-panel breaking tech comic** — powered by **Google Gemini** with Google Search grounding.
 

@@ -18,7 +18,7 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 
-app = FastAPI(title="AI News")
+app = FastAPI(title="Namma AI News")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -646,7 +646,7 @@ def admin_page() -> HTMLResponse:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Audit • AI News</title>
+  <title>Admin Audit • Namma AI News</title>
   <style>
     :root { --bg: #f8f9fa; --card: #ffffff; --border: #dadce0; --text: #202124; --muted: #5f6368; --accent: #1a73e8; --bad: #d93025; --good: #188038; }
     * { box-sizing: border-box; }
@@ -682,7 +682,7 @@ def admin_page() -> HTMLResponse:
         <button class="primary" type="submit" style="width:100%;">Unlock Dashboard</button>
       </form>
       <div id="lockErr" class="err"></div>
-      <div style="margin-top:14px;"><a href="/" style="color:var(--accent); font-size:0.85rem; text-decoration:none;">← Back to AI News</a></div>
+      <div style="margin-top:14px;"><a href="/" style="color:var(--accent); font-size:0.85rem; text-decoration:none;">← Back to Namma AI News</a></div>
     </div>
 
     <div id="dashView" style="display:none;">
@@ -1132,7 +1132,7 @@ def knowledge_page() -> HTMLResponse:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Tech Knowledge Bar • AI News</title>
+  <title>AI Tech Knowledge Bar • Namma AI News</title>
   <style>
     :root { --bg: #f8f9fa; --card: #ffffff; --border: #dadce0; --text: #202124; --muted: #5f6368; --accent: #1a73e8; }
     * { box-sizing: border-box; }
@@ -1169,7 +1169,7 @@ def knowledge_page() -> HTMLResponse:
         <div style="font-size:0.85rem; color:var(--muted);">20 dynamic deep-dive summaries from ByteByteGo, Aakash Gupta, AI Edge, Eng Leadership, Substack, PRSIndia &amp; Adloggs</div>
       </div>
       <div class="controls">
-        <a href="/"><button type="button">← Back to AI News</button></a>
+        <a href="/"><button type="button">← Back to Namma AI News</button></a>
         <button id="refreshBtn" class="primary" onclick="loadKnowledge(true)">🔄 Refresh 20 Articles</button>
       </div>
     </header>
@@ -1177,7 +1177,7 @@ def knowledge_page() -> HTMLResponse:
       <div style="font-size:2.2rem; margin-bottom:10px;">🔐</div>
       <h2 style="margin:0 0 8px; font-size:1.25rem;">Sign in required</h2>
       <p style="margin:0 0 18px; color:var(--muted); font-size:0.92rem;">Please sign in with your Google account on the main page to access the AI Tech Knowledge Bar.</p>
-      <a href="/"><button type="button" class="primary">Sign in on AI News →</button></a>
+      <a href="/"><button type="button" class="primary">Sign in on Namma AI News →</button></a>
     </div>
     <div id="protectedKnowledge" style="display:none;">
     <div class="search-row">
@@ -1307,7 +1307,7 @@ def pillowfort_page() -> HTMLResponse:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pillowfort Arcade • AI News</title>
+  <title>Pillowfort Arcade • Namma AI News</title>
   <style>
     :root { --bg: #f8f9fa; --card: #ffffff; --border: #dadce0; --text: #202124; --muted: #5f6368; --accent: #1a73e8; }
     * { box-sizing: border-box; }
@@ -1330,10 +1330,10 @@ def pillowfort_page() -> HTMLResponse:
     <header>
       <div>
         <h1>🎮 Pillowfort Arcade</h1>
-        <div style="font-size:0.85rem; color:var(--muted);">Play &amp; embed Google Labs Pillowfort AI games directly inside AI News</div>
+        <div style="font-size:0.85rem; color:var(--muted);">Play &amp; embed Google Labs Pillowfort AI games directly inside Namma AI News</div>
       </div>
       <div class="controls">
-        <a href="/"><button type="button">← Back to AI News</button></a>
+        <a href="/"><button type="button">← Back to Namma AI News</button></a>
         <a id="openExternalLink" href="#" target="_blank" rel="noopener" style="display:none; text-decoration:none;"><button type="button">Open in New Tab ↗</button></a>
       </div>
     </header>
@@ -1342,7 +1342,7 @@ def pillowfort_page() -> HTMLResponse:
       <div style="font-size:2.2rem; margin-bottom:10px;">🔐</div>
       <h2 style="margin:0 0 8px; font-size:1.25rem;">Sign in required</h2>
       <p style="margin:0 0 18px; color:var(--muted); font-size:0.92rem;">Please sign in with your Google account on the main page to access Pillowfort Arcade.</p>
-      <a href="/"><button type="button" class="primary">Sign in on AI News →</button></a>
+      <a href="/"><button type="button" class="primary">Sign in on Namma AI News →</button></a>
     </div>
 
     <div id="protectedPillowfort" style="display:none;">
@@ -1453,9 +1453,9 @@ self.addEventListener('fetch', (e) => {
 def manifest() -> JSONResponse:
     return JSONResponse(
         {
-            "name": "AI News",
-            "short_name": "AI News",
-            "description": "Latest global AI news explained simply, with root cause analysis, priority scores, and action playbooks.",
+            "name": "Namma AI News",
+            "short_name": "Namma AI News",
+            "description": "Namma AI News by APNA ENTERPRISES — Latest global AI news explained simply, with root cause analysis, priority scores, and action playbooks.",
             "start_url": "/",
             "display": "standalone",
             "background_color": "#f8f9fa",
@@ -1490,11 +1490,11 @@ def index() -> HTMLResponse:
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1a73e8" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="AI News" />
+  <meta name="apple-mobile-web-app-title" content="Namma AI News" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icon.svg" />
-  <title>AI News</title>
+  <title>Namma AI News</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root { --bg: #f8f9fa; --card: #ffffff; --border: #dadce0; --text: #202124; --muted: #5f6368; --bad: #d93025; --good: #188038; --accent: #1a73e8; }
@@ -1607,8 +1607,8 @@ def index() -> HTMLResponse:
       <div class="brand">
         <div class="avatar agent" title="AI Guide Avatar">🤖</div>
         <div>
-          <h1>AI News</h1>
-          <div style="font-size:0.85rem; color:var(--muted);">Latest AI news explained simply, with why it happened &amp; what to do next</div>
+          <h1>Namma AI News</h1>
+          <div style="font-size:0.85rem; color:var(--muted);">by APNA ENTERPRISES · Latest AI news explained simply, with why it happened &amp; what to do next</div>
         </div>
       </div>
       <div class="controls">
@@ -1642,6 +1642,11 @@ def index() -> HTMLResponse:
     </div>
     <div id="feed"></div>
     </div>
+    <footer style="margin-top:32px; padding:18px 0 8px; border-top:1px solid var(--border); font-size:0.82rem; color:var(--muted); line-height:1.6;">
+      <strong style="color:var(--text);">Namma AI News</strong> — Operated by <strong style="color:var(--text);">APNA ENTERPRISES</strong> (APNA ENTERPRISES holds the Namma AI News company)<br/>
+      📍 Hno: 50, 11th Main, 15th Cross, Shantinagar, Bengaluru Urban, 560030<br/>
+      📞 <a href="tel:+917905168944">+917905168944</a> &nbsp;|&nbsp; ✉️ <a href="mailto:saurabhsingh4589@gmail.com">saurabhsingh4589@gmail.com</a>
+    </footer>
   </div>
   <div id="authBackdrop" class="auth-backdrop" onclick="toggleAuthDrawer(false)"></div>
   <aside id="authDrawer" class="auth-drawer" aria-label="Account &amp; Settings Panel">
@@ -1714,6 +1719,16 @@ def index() -> HTMLResponse:
         <div class="flow-step"><span class="flow-icon">🔍</span><div><strong>2. Explain Why</strong><br/><span style="color:var(--muted);">Simple root cause</span></div></div>
         <div class="flow-step"><span class="flow-icon">⚖️</span><div><strong>3. Rank Priority</strong><br/><span style="color:var(--muted);">1–100 impact score</span></div></div>
         <div class="flow-step"><span class="flow-icon">🎯</span><div><strong>4. Take Action</strong><br/><span style="color:var(--muted);">Step-by-step playbook</span></div></div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-section-title">About &amp; Business Info</div>
+        <div class="auth-note" style="line-height:1.55;">
+          <strong>Namma AI News</strong><br/>
+          Held by <strong>APNA ENTERPRISES</strong><br/>
+          Hno: 50, 11th Main, 15th Cross, Shantinagar, Bengaluru Urban, 560030<br/>
+          📞 <a href="tel:+917905168944">+917905168944</a><br/>
+          ✉️ <a href="mailto:saurabhsingh4589@gmail.com">saurabhsingh4589@gmail.com</a>
+        </div>
       </div>
     </div>
   </aside>
