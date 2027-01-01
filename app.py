@@ -1652,17 +1652,18 @@ def index() -> HTMLResponse:
       .container { padding: 16px 14px; }
       .card { padding: 16px; }
       .meter-wrap { max-width: 100%; }
-      #gameModal { inset: 0 !important; border-radius: 0 !important; border: 0 !important; }
+      body.arcade-open #gameModal { inset: 0 !important; border-radius: 0 !important; border: 0 !important; }
     }
+    body.arcade-open { overflow: hidden; }
     .game-modal-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: #f8f9fa; }
     .rotate-hint { display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: #fff8e1; border-bottom: 1px solid #ffe082; font-size: 0.82rem; color: #5f4300; }
     @media (max-width: 768px) {
-      #gameModal { inset: 0 !important; border-radius: 0 !important; border: 0 !important; }
-      .game-modal-bar { padding: 6px 10px; }
-      .game-modal-bar button { padding: 5px 10px; font-size: 0.78rem; }
+      body.arcade-open #gameModal { inset: 0 !important; border-radius: 0 !important; border: 0 !important; }
+      body.arcade-open .game-modal-bar { padding: 6px 10px; }
+      body.arcade-open .game-modal-bar button { padding: 5px 10px; font-size: 0.78rem; }
     }
     @media (max-width: 768px) and (orientation: portrait) {
-      .rotate-hint { display: flex; }
+      body.arcade-open .rotate-hint { display: flex; }
     }
   </style>
 </head>
@@ -2337,6 +2338,7 @@ def index() -> HTMLResponse:
     function openGameModal(idx = 0) {
       playFx('click');
       toggleAuthDrawer(false);
+      document.body.classList.add('arcade-open');
       document.getElementById('gameModalBackdrop').classList.add('open');
       const modal = document.getElementById('gameModal');
       modal.style.display = 'flex';
@@ -2356,6 +2358,7 @@ def index() -> HTMLResponse:
     }
 
     function closeGameModal() {
+      document.body.classList.remove('arcade-open');
       if (document.fullscreenElement && document.exitFullscreen) {
         document.exitFullscreen().catch(() => {});
       }
